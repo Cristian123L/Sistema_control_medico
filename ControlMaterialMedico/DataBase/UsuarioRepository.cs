@@ -52,8 +52,7 @@ namespace ControlMaterialMedico.DataBase
             };
         }
 
-        public List<Usuario> ObtenerTodos()
-        {
+        public List<Usuario> ObtenerTodos() {
             var lista = new List<Usuario>();
             using var conn = ConexionDB.ObtenerConexion();
             conn.Open();
@@ -81,8 +80,7 @@ namespace ControlMaterialMedico.DataBase
             return lista;
         }
 
-        public void CrearUsuario(Usuario nuevo)
-        {
+        public void CrearUsuario(Usuario nuevo) {
             using var conn = ConexionDB.ObtenerConexion();
             conn.Open();
 
@@ -99,8 +97,7 @@ namespace ControlMaterialMedico.DataBase
             cmd.ExecuteNonQuery();
         }
 
-        public void ActualizarUsuario(Usuario usuario, string? nuevoPasswordHash = null)
-        {
+        public void ActualizarUsuario(Usuario usuario, string? nuevoPasswordHash = null) {
             using var conn = ConexionDB.ObtenerConexion();
             conn.Open();
 
@@ -122,6 +119,17 @@ namespace ControlMaterialMedico.DataBase
             if (!string.IsNullOrEmpty(nuevoPasswordHash))
                 cmd.Parameters.AddWithValue("@hash", nuevoPasswordHash);
 
+            cmd.ExecuteNonQuery();
+        }
+
+        public void EliminarUsuario(int idUsuario) {
+            using var conn = ConexionDB.ObtenerConexion();
+            conn.Open();
+
+            string query = "DELETE FROM usuarios WHERE id_usuario = @id;";
+
+            using var cmd = new MySqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@id", idUsuario);
             cmd.ExecuteNonQuery();
         }
     }

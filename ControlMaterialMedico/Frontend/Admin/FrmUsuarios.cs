@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using Guna.UI2.WinForms;
 using MySqlConnector;
@@ -16,13 +18,16 @@ namespace ControlMaterialMedico.Frontend.Admin
         private Guna2TextBox txtPassword = null!;
         private Guna2ComboBox cmbRol = null!;
         private Guna2CheckBox chkActivo = null!;
+        private Guna2TextBox txtBuscarUsuario = null!;
 
         private Guna2Button btnGuardar = null!;
         private Guna2Button btnActualizar = null!;
+        private Guna2Button btnEliminar = null!;
         private Guna2Button btnLimpiar = null!;
         private Guna2DataGridView dgvUsuarios = null!;
 
         private readonly UsuarioRepository _usuarioRepo = new UsuarioRepository();
+        private List<Usuario> _listaUsuarios = new List<Usuario>();
         private int _idUsuarioSeleccionado = 0;
 
         public FrmUsuarios()
@@ -33,122 +38,128 @@ namespace ControlMaterialMedico.Frontend.Admin
 
         private void CrearInterfazProgramaticamente()
         {
-            this.BackColor = Color.FromArgb(240, 244, 248);
+            this.BackColor = EstiloUI.FondoApp;
+            this.Padding = new Padding(4);
 
-            // Panel izquierdo: Formulario de captura
+            // 1. Panel izquierdo fijo: Formulario de captura
             var pnlForm = new Guna2Panel
             {
-                Location = new Point(10, 10),
-                Size = new Size(340, 560),
-                FillColor = Color.White,
+                Dock = DockStyle.Left,
+                Width = 315,
+                FillColor = EstiloUI.BlancoTarjeta,
+                BorderColor = EstiloUI.BordeSuave,
+                BorderThickness = 1,
                 BorderRadius = 12
             };
 
             var lblTitulo = new Label
             {
                 Text = "Datos del Usuario",
-                Font = new Font("Segoe UI", 12, FontStyle.Bold),
-                ForeColor = Color.FromArgb(15, 76, 129),
-                BackColor = Color.White,
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                ForeColor = EstiloUI.TextoPrincipal,
+                BackColor = EstiloUI.BlancoTarjeta,
                 AutoSize = true,
-                Location = new Point(20, 20)
+                Location = new Point(20, 16)
             };
 
-            txtNombreCompleto = new Guna2TextBox
+            var lblSub = new Label
             {
-                PlaceholderText = "Nombre completo",
-                Font = new Font("Segoe UI", 10),
-                Size = new Size(300, 38),
-                Location = new Point(20, 60),
-                BorderRadius = 8
-            };
-
-            txtUsername = new Guna2TextBox
-            {
-                PlaceholderText = "Nombre de usuario (login)",
-                Font = new Font("Segoe UI", 10),
-                Size = new Size(300, 38),
-                Location = new Point(20, 110),
-                BorderRadius = 8
-            };
-
-            txtPassword = new Guna2TextBox
-            {
-                PlaceholderText = "Contraseña (vacío si no cambia al editar)",
-                Font = new Font("Segoe UI", 10),
-                Size = new Size(300, 38),
-                Location = new Point(20, 160),
-                BorderRadius = 8,
-                UseSystemPasswordChar = true
-            };
-
-            var lblRol = new Label
-            {
-                Text = "Rol de acceso:",
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(60, 70, 80),
-                BackColor = Color.White,
+                Text = "Selecciona una fila para editar o eliminar",
+                Font = new Font("Segoe UI", 8.5f),
+                ForeColor = EstiloUI.TextoSecundario,
+                BackColor = EstiloUI.BlancoTarjeta,
                 AutoSize = true,
-                Location = new Point(20, 212)
+                Location = new Point(20, 42)
             };
 
+            var lblNom = CrearEtiqueta("Nombre completo", 70);
+            txtNombreCompleto = CrearCajaTexto("Ej. Dra. Ana Martínez", 90);
+
+            var lblUser = CrearEtiqueta("Usuario de acceso", 134);
+            txtUsername = CrearCajaTexto("Ej. amartinez", 154);
+
+            var lblPass = CrearEtiqueta("Contraseña", 198);
+            txtPassword = CrearCajaTexto("Vacío si no cambia al editar", 218);
+            txtPassword.UseSystemPasswordChar = true;
+
+            var lblRol = CrearEtiqueta("Rol y permisos", 262);
             cmbRol = new Guna2ComboBox
             {
-                Font = new Font("Segoe UI", 10),
-                Size = new Size(300, 38),
-                Location = new Point(20, 235),
+                Font = new Font("Segoe UI", 9.5f),
+                ForeColor = EstiloUI.TextoPrincipal,
+                FillColor = Color.FromArgb(248, 250, 252),
+                BorderColor = EstiloUI.BordeSuave,
+                Size = new Size(275, 36),
+                Location = new Point(20, 282),
                 BorderRadius = 8,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
             cmbRol.Items.AddRange(new object[] { "ADMIN", "OPERADOR", "CONSULTA" });
-            cmbRol.SelectedIndex = 1; // OPERADOR por defecto
+            cmbRol.SelectedIndex = 1;
 
             chkActivo = new Guna2CheckBox
             {
-                Text = "Cuenta activa (puede iniciar sesión)",
-                Font = new Font("Segoe UI", 9.5f),
-                ForeColor = Color.FromArgb(40, 50, 60),
-                BackColor = Color.White,
+                Text = "Cuenta activa (permitir acceso)",
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                ForeColor = EstiloUI.TextoPrincipal,
+                BackColor = EstiloUI.BlancoTarjeta,
                 Checked = true,
-                Location = new Point(20, 290),
+                Location = new Point(20, 328),
                 AutoSize = true
             };
+            chkActivo.CheckedState.FillColor = EstiloUI.PrimarioTeal;
 
             btnGuardar = new Guna2Button
             {
-                Text = "Registrar Nuevo",
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
-                FillColor = Color.FromArgb(15, 76, 129),
+                Text = "Registrar Usuario Nuevo",
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                FillColor = EstiloUI.PrimarioTeal,
                 ForeColor = Color.White,
-                Size = new Size(300, 40),
-                Location = new Point(20, 340),
+                Size = new Size(275, 38),
+                Location = new Point(20, 362),
                 BorderRadius = 8,
                 Cursor = Cursors.Hand
             };
+            btnGuardar.HoverState.FillColor = EstiloUI.PrimarioHover;
             btnGuardar.Click += BtnGuardar_Click;
 
             btnActualizar = new Guna2Button
             {
                 Text = "Guardar Cambios",
-                Font = new Font("Segoe UI", 10, FontStyle.Bold),
-                FillColor = Color.FromArgb(39, 174, 96),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                FillColor = EstiloUI.AzulAcento,
                 ForeColor = Color.White,
-                Size = new Size(300, 40),
-                Location = new Point(20, 390),
+                Size = new Size(275, 38),
+                Location = new Point(20, 406),
                 BorderRadius = 8,
                 Enabled = false,
                 Cursor = Cursors.Hand
             };
             btnActualizar.Click += BtnActualizar_Click;
 
+            btnEliminar = new Guna2Button
+            {
+                Text = "Eliminar Usuario",
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                FillColor = EstiloUI.PeligroRojo,
+                ForeColor = Color.White,
+                Size = new Size(275, 38),
+                Location = new Point(20, 450),
+                BorderRadius = 8,
+                Enabled = false,
+                Cursor = Cursors.Hand
+            };
+            btnEliminar.HoverState.FillColor = Color.FromArgb(185, 28, 28);
+            btnEliminar.Click += BtnEliminar_Click;
+
             btnLimpiar = new Guna2Button
             {
-                Text = "Limpiar / Cancelar",
-                Font = new Font("Segoe UI", 9.5f),
-                FillColor = Color.FromArgb(220, 225, 230),
-                ForeColor = Color.FromArgb(50, 60, 70),
-                Size = new Size(300, 38),
-                Location = new Point(20, 440),
+                Text = "Limpiar Selección",
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                FillColor = Color.FromArgb(241, 245, 249),
+                ForeColor = EstiloUI.TextoSecundario,
+                Size = new Size(275, 34),
+                Location = new Point(20, 494),
                 BorderRadius = 8,
                 Cursor = Cursors.Hand
             };
@@ -156,62 +167,184 @@ namespace ControlMaterialMedico.Frontend.Admin
 
             pnlForm.Controls.AddRange(new Control[]
             {
-                lblTitulo, txtNombreCompleto, txtUsername, txtPassword,
-                lblRol, cmbRol, chkActivo, btnGuardar, btnActualizar, btnLimpiar
+                lblTitulo, lblSub, lblNom, txtNombreCompleto, lblUser, txtUsername,
+                lblPass, txtPassword, lblRol, cmbRol, chkActivo,
+                btnGuardar, btnActualizar, btnEliminar, btnLimpiar
             });
 
-            // Panel derecho: Tabla de usuarios
+            // 2. Separador entre tarjetas
+            var separador = new Panel
+            {
+                Dock = DockStyle.Left,
+                Width = 16,
+                BackColor = Color.Transparent
+            };
+
+            // 3. Panel derecho adaptable: ocupa exactamente el ancho visible restante
             var pnlTabla = new Guna2Panel
             {
-                Location = new Point(365, 10),
-                Size = new Size(540, 560),
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                FillColor = Color.White,
+                Dock = DockStyle.Fill,
+                FillColor = EstiloUI.BlancoTarjeta,
+                BorderColor = EstiloUI.BordeSuave,
+                BorderThickness = 1,
                 BorderRadius = 12,
-                Padding = new Padding(15)
+                Padding = new Padding(16)
+            };
+
+            var pnlTopTabla = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 48,
+                BackColor = EstiloUI.BlancoTarjeta
+            };
+
+            var lblLista = new Label
+            {
+                Text = "Usuarios Registrados",
+                Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
+                ForeColor = EstiloUI.TextoPrincipal,
+                BackColor = EstiloUI.BlancoTarjeta,
+                AutoSize = true,
+                Location = new Point(0, 10)
+            };
+
+            txtBuscarUsuario = new Guna2TextBox
+            {
+                PlaceholderText = "Buscar usuario o rol...",
+                Font = new Font("Segoe UI", 9.5f),
+                FillColor = Color.FromArgb(248, 250, 252),
+                BorderColor = EstiloUI.BordeSuave,
+                Dock = DockStyle.Right,
+                Width = 220,
+                BorderRadius = 8
+            };
+            txtBuscarUsuario.TextChanged += (s, e) => FiltrarTablaLocal();
+
+            pnlTopTabla.Controls.Add(lblLista);
+            pnlTopTabla.Controls.Add(txtBuscarUsuario);
+
+            var pnlEspacioTabla = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 10,
+                BackColor = EstiloUI.BlancoTarjeta
             };
 
             dgvUsuarios = new Guna2DataGridView
             {
-                Dock = DockStyle.Fill,
-                ReadOnly = true,
-                AllowUserToAddRows = false,
-                AllowUserToDeleteRows = false,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                MultiSelect = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                RowHeadersVisible = false
+                Dock = DockStyle.Fill
             };
+            EstiloUI.EstilizarTabla(dgvUsuarios);
+            dgvUsuarios.ScrollBars = ScrollBars.Both;
             dgvUsuarios.CellClick += DgvUsuarios_CellClick;
 
+            // Orden de agregado para Dock interno: Fill primero, Top después
             pnlTabla.Controls.Add(dgvUsuarios);
+            pnlTabla.Controls.Add(pnlEspacioTabla);
+            pnlTabla.Controls.Add(pnlTopTabla);
 
-            this.Controls.Add(pnlForm);
+            // Orden de agregado para Dock principal: Fill primero, Left después
             this.Controls.Add(pnlTabla);
+            this.Controls.Add(separador);
+            this.Controls.Add(pnlForm);
+        }
+
+        private Label CrearEtiqueta(string texto, int y)
+        {
+            return new Label
+            {
+                Text = texto,
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                ForeColor = EstiloUI.TextoPrincipal,
+                BackColor = EstiloUI.BlancoTarjeta,
+                AutoSize = true,
+                Location = new Point(20, y)
+            };
+        }
+
+        private Guna2TextBox CrearCajaTexto(string placeholder, int y)
+        {
+            var txt = new Guna2TextBox
+            {
+                PlaceholderText = placeholder,
+                Font = new Font("Segoe UI", 9.5f),
+                ForeColor = EstiloUI.TextoPrincipal,
+                FillColor = Color.FromArgb(248, 250, 252),
+                BorderColor = EstiloUI.BordeSuave,
+                Size = new Size(275, 36),
+                Location = new Point(20, y),
+                BorderRadius = 8
+            };
+            txt.FocusedState.BorderColor = EstiloUI.PrimarioTeal;
+            return txt;
         }
 
         private void CargarUsuarios()
         {
             try
             {
-                dgvUsuarios.DataSource = _usuarioRepo.ObtenerTodos();
-
-                if (dgvUsuarios.Columns["PasswordHash"] != null)
-                    dgvUsuarios.Columns["PasswordHash"].Visible = false;
-
-                if (dgvUsuarios.Columns["IdUsuario"] != null)
-                    dgvUsuarios.Columns["IdUsuario"].HeaderText = "ID";
-
-                if (dgvUsuarios.Columns["NombreCompleto"] != null)
-                    dgvUsuarios.Columns["NombreCompleto"].HeaderText = "Nombre Completo";
-
-                if (dgvUsuarios.Columns["FechaCreacion"] != null)
-                    dgvUsuarios.Columns["FechaCreacion"].HeaderText = "Fecha Registro";
+                _listaUsuarios = _usuarioRepo.ObtenerTodos();
+                EnlazarTabla(_listaUsuarios);
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Error al cargar usuarios:\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private void FiltrarTablaLocal()
+        {
+            string filtro = txtBuscarUsuario.Text.Trim().ToLower();
+            if (string.IsNullOrEmpty(filtro))
+            {
+                EnlazarTabla(_listaUsuarios);
+                return;
+            }
+
+            var filtrados = _listaUsuarios.Where(u =>
+                u.NombreCompleto.ToLower().Contains(filtro) ||
+                u.Username.ToLower().Contains(filtro) ||
+                u.Rol.ToLower().Contains(filtro)).ToList();
+
+            EnlazarTabla(filtrados);
+        }
+
+        private void EnlazarTabla(List<Usuario> datos)
+        {
+            dgvUsuarios.DataSource = null;
+            dgvUsuarios.DataSource = datos;
+
+            if (dgvUsuarios.Columns["PasswordHash"] != null)
+                dgvUsuarios.Columns["PasswordHash"].Visible = false;
+
+            if (dgvUsuarios.Columns["IdUsuario"] != null)
+            {
+                dgvUsuarios.Columns["IdUsuario"].HeaderText = "ID";
+                dgvUsuarios.Columns["IdUsuario"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
+            if (dgvUsuarios.Columns["NombreCompleto"] != null)
+                dgvUsuarios.Columns["NombreCompleto"].HeaderText = "Nombre Completo";
+
+            if (dgvUsuarios.Columns["Username"] != null)
+                dgvUsuarios.Columns["Username"].HeaderText = "Usuario";
+
+            if (dgvUsuarios.Columns["Rol"] != null)
+            {
+                dgvUsuarios.Columns["Rol"].HeaderText = "Rol";
+                dgvUsuarios.Columns["Rol"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
+            if (dgvUsuarios.Columns["Estado"] != null)
+            {
+                dgvUsuarios.Columns["Estado"].HeaderText = "Activo";
+                dgvUsuarios.Columns["Estado"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
+            if (dgvUsuarios.Columns["FechaCreacion"] != null)
+            {
+                dgvUsuarios.Columns["FechaCreacion"].HeaderText = "Fecha de Registro";
+                dgvUsuarios.Columns["FechaCreacion"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            }
+
+            dgvUsuarios.AutoResizeColumns(DataGridViewAutoSizeColumnsMode.AllCells);
         }
 
         private void DgvUsuarios_CellClick(object? sender, DataGridViewCellEventArgs e)
@@ -229,6 +362,7 @@ namespace ControlMaterialMedico.Frontend.Admin
 
                 btnGuardar.Enabled = false;
                 btnActualizar.Enabled = true;
+                btnEliminar.Enabled = true;
             }
         }
 
@@ -238,7 +372,7 @@ namespace ControlMaterialMedico.Frontend.Admin
                 string.IsNullOrWhiteSpace(txtUsername.Text) ||
                 string.IsNullOrWhiteSpace(txtPassword.Text))
             {
-                MessageBox.Show("Para registrar un usuario nuevo debes llenar nombre, usuario y contraseña.",
+                MessageBox.Show("Completa nombre, usuario y contraseña para registrar una cuenta nueva.",
                     "Campos requeridos", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -280,7 +414,6 @@ namespace ControlMaterialMedico.Frontend.Admin
                 return;
             }
 
-            // Evitar que el administrador actual se desactive a sí mismo por accidente
             if (SesionActual.Usuario != null && _idUsuarioSeleccionado == SesionActual.Usuario.IdUsuario && !chkActivo.Checked)
             {
                 MessageBox.Show("No puedes desactivar tu propia cuenta mientras tienes la sesión abierta.",
@@ -319,6 +452,46 @@ namespace ControlMaterialMedico.Frontend.Admin
             }
         }
 
+        private void BtnEliminar_Click(object? sender, EventArgs e)
+        {
+            if (_idUsuarioSeleccionado == 0) return;
+
+            if (SesionActual.Usuario != null && _idUsuarioSeleccionado == SesionActual.Usuario.IdUsuario)
+            {
+                MessageBox.Show("No puedes eliminar tu propia cuenta mientras tienes la sesión abierta.",
+                    "Operación no permitida", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var confirmar = MessageBox.Show(
+                $"¿Estás seguro de eliminar permanentemente al usuario '{txtUsername.Text}'?",
+                "Confirmar eliminación",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (confirmar != DialogResult.Yes) return;
+
+            try
+            {
+                _usuarioRepo.EliminarUsuario(_idUsuarioSeleccionado);
+                MessageBox.Show("Usuario eliminado correctamente.", "Eliminado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                LimpiarFormulario();
+                CargarUsuarios();
+            }
+            catch (MySqlException ex) when (ex.Number == 1451)
+            {
+                MessageBox.Show(
+                    "No se puede eliminar este usuario porque ya tiene movimientos registrados en el inventario.\n\nPor integridad de datos, desmarca la casilla 'Cuenta activa' y haz clic en 'Guardar Cambios'.",
+                    "Usuario con historial",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error al eliminar usuario:\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         private void LimpiarFormulario()
         {
             _idUsuarioSeleccionado = 0;
@@ -330,6 +503,7 @@ namespace ControlMaterialMedico.Frontend.Admin
 
             btnGuardar.Enabled = true;
             btnActualizar.Enabled = false;
+            btnEliminar.Enabled = false;
             txtNombreCompleto.Focus();
         }
     }
