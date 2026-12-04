@@ -40,6 +40,10 @@ namespace ControlMaterialMedico.Frontend.Reportes
         {
             this.BackColor = EstiloUI.FondoApp;
             this.FormBorderStyle = FormBorderStyle.None;
+
+            // =========================================================================
+            // 1. FILA SUPERIOR: 3 TARJETAS DE INDICADORES (KPIs)
+            // =========================================================================
             var pnlKpis = new TableLayoutPanel
             {
                 Dock = DockStyle.Top,
@@ -62,7 +66,9 @@ namespace ControlMaterialMedico.Frontend.Reportes
             pnlKpis.Controls.Add(card2, 1, 0);
             pnlKpis.Controls.Add(card3, 2, 0);
 
-            
+            // =========================================================================
+            // 2. BARRA DE SELECTORES DE REPORTES AVANZADOS
+            // =========================================================================
             var cardBarra = new Guna2Panel
             {
                 Dock = DockStyle.Top,
@@ -79,7 +85,7 @@ namespace ControlMaterialMedico.Frontend.Reportes
             btnRepAgotarse = CrearBotonFiltro("2. Próximos a Agotarse", 242, false);
             btnRepAgotarse.Click += (s, e) => MostrarReporte(2);
 
-            btnRepCaducidad = CrearBotonFiltro("3. Caducidades (<= 30 días)", 470, false);
+            btnRepCaducidad = CrearBotonFiltro("3. Caducidades (<= 30 días)", 458, false);
             btnRepCaducidad.Click += (s, e) => MostrarReporte(3);
 
             btnExportarCsv = new Guna2Button
@@ -120,7 +126,9 @@ namespace ControlMaterialMedico.Frontend.Reportes
                 btnRepConsumo, btnRepAgotarse, btnRepCaducidad, btnExportarCsv, btnActualizar
             });
 
-          
+            // =========================================================================
+            // 3. TARJETA PRINCIPAL DE RESULTADOS (TABLA)
+            // =========================================================================
             var cardTabla = new Guna2Panel
             {
                 Dock = DockStyle.Fill,
@@ -139,6 +147,16 @@ namespace ControlMaterialMedico.Frontend.Reportes
                 BackColor = EstiloUI.BlancoTarjeta,
                 Dock = DockStyle.Top,
                 Height = 28
+            };
+
+            lblSubtituloReporte = new Label
+            {
+                Text = "Consulta SQL con JOIN de 5 tablas, agrupación GROUP BY, HAVING y cálculo porcentual mediante subconsulta.",
+                Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+                ForeColor = EstiloUI.TextoSecundario,
+                BackColor = EstiloUI.BlancoTarjeta,
+                Dock = DockStyle.Top,
+                Height = 24
             };
 
             dgvReporte = new Guna2DataGridView
@@ -221,8 +239,7 @@ namespace ControlMaterialMedico.Frontend.Reportes
             {
                 Text = texto,
                 Location = new Point(x, 13),
-                AutoSize = false,
-                Size = new Size(216, 46),
+                Size = new Size(216, 38),
                 BorderRadius = 8,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 FillColor = activo ? EstiloUI.PrimarioTeal : EstiloUI.FondoApp,
@@ -266,16 +283,19 @@ namespace ControlMaterialMedico.Frontend.Reportes
                 if (opcion == 1)
                 {
                     lblTituloReporte.Text = "Ranking de Materiales con Mayor Consumo (Salidas)";
+                    lblSubtituloReporte.Text = "Cruza movimientos, lotes, materiales, categorías y usuarios con SUM, COUNT, GROUP BY, HAVING y subconsulta.";
                     tabla = _reportesRepo.ObtenerMaterialesMayorConsumo();
                 }
                 else if (opcion == 2)
                 {
                     lblTituloReporte.Text = "Alertas de Reposición: Materiales Próximos a Agotarse";
+                    lblSubtituloReporte.Text = "Materiales cuyo stock vigente (fn_stock_disponible_material) es menor o igual a su stock mínimo.";
                     tabla = _reportesRepo.ObtenerMaterialesProximosAgotarse();
                 }
                 else
                 {
                     lblTituloReporte.Text = "Control de Caducidades: Lotes Vencidos o Próximos a Vencer (<= 30 días)";
+                    lblSubtituloReporte.Text = "Calculado con fn_dias_para_caducar sobre lotes con existencias mayores a cero.";
                     tabla = _reportesRepo.ObtenerLotesProximosCaducar();
                 }
 
@@ -328,6 +348,7 @@ namespace ControlMaterialMedico.Frontend.Reportes
             {
                 var sb = new StringBuilder();
 
+                // Encabezados
                 for (int i = 0; i < dt.Columns.Count; i++)
                 {
                     sb.Append($"\"{dt.Columns[i].ColumnName}\"");
@@ -335,6 +356,7 @@ namespace ControlMaterialMedico.Frontend.Reportes
                 }
                 sb.AppendLine();
 
+                // Filas
                 foreach (DataRow row in dt.Rows)
                 {
                     for (int i = 0; i < dt.Columns.Count; i++)

@@ -1,13 +1,12 @@
-﻿using ControlMaterialMedico.Backend;
-using ControlMaterialMedico.DataBase;
-using ControlMaterialMedico.Entities;
-using Guna.UI2.WinForms;
-using MySqlConnector;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using Guna.UI2.WinForms;
+using ControlMaterialMedico.Backend;
+using ControlMaterialMedico.DataBase;
+using ControlMaterialMedico.Entities;
 
 namespace ControlMaterialMedico.Frontend.Inventario
 {
@@ -18,9 +17,8 @@ namespace ControlMaterialMedico.Frontend.Inventario
 
         private Material? _materialActual;
         private List<Lote> _lotesActuales = new List<Lote>();
-        private List<Material> _catalogoActual = new List<Material>();
-        private int _idMaterialEdicion = 0;
 
+        // Controles superiores (Lector de código de barras)
         private Guna2Panel cardEscaner = null!;
         private Guna2TextBox txtCodigoBarras = null!;
         private Guna2Button btnBuscarCodigo = null!;
@@ -29,10 +27,12 @@ namespace ControlMaterialMedico.Frontend.Inventario
         private Label lblMaterialDetalle = null!;
         private Label lblStockBadge = null!;
 
+        // Tabla de lotes / catálogo
         private Guna2Panel cardTabla = null!;
         private Label lblTituloTabla = null!;
         private Guna2DataGridView dgvDatos = null!;
 
+        // Panel derecho de operaciones (Entradas/Salidas, Nuevo Lote, Nuevo Material)
         private Guna2Panel cardOperaciones = null!;
         private Guna2Button btnTabMovimiento = null!;
         private Guna2Button btnTabLote = null!;
@@ -60,9 +60,6 @@ namespace ControlMaterialMedico.Frontend.Inventario
         private Guna2NumericUpDown numStockMinimo = null!;
         private Guna2TextBox txtNuevaDescripcion = null!;
         private Guna2Button btnGuardarMaterial = null!;
-        private Guna2Button btnActualizarMaterial = null!;
-        private Guna2Button btnEliminarMaterial = null!;
-        private Guna2Button btnCancelarEdicionMat = null!;
 
         public FrmInventario()
         {
@@ -76,6 +73,9 @@ namespace ControlMaterialMedico.Frontend.Inventario
             this.BackColor = EstiloUI.FondoApp;
             this.FormBorderStyle = FormBorderStyle.None;
 
+            // =========================================================================
+            // 1. TARJETA SUPERIOR: LECTOR DE CÓDIGO DE BARRAS Y FICHA DEL MATERIAL
+            // =========================================================================
             cardEscaner = new Guna2Panel
             {
                 Dock = DockStyle.Top,
@@ -174,6 +174,9 @@ namespace ControlMaterialMedico.Frontend.Inventario
                 lblMaterialTitulo, lblMaterialDetalle, lblStockBadge
             });
 
+            // =========================================================================
+            // 2. PANEL DERECHO: OPERACIONES DE INVENTARIO (TRANSACCIONES Y ALTAS)
+            // =========================================================================
             cardOperaciones = new Guna2Panel
             {
                 Dock = DockStyle.Right,
@@ -184,6 +187,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
                 BorderRadius = 12
             };
 
+            // Botones superiores tipo pestaña
             btnTabMovimiento = CrearBotonTab("Entrada / Salida", 12, true);
             btnTabLote = CrearBotonTab("+ Lote", 132, false);
             btnTabMaterial = CrearBotonTab("+ Material", 248, false);
@@ -194,7 +198,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
 
             var separadorOps = new Panel
             {
-                Location = new Point(12, 62),
+                Location = new Point(12, 54),
                 Size = new Size(340, 1),
                 BackColor = EstiloUI.BordeSuave
             };
@@ -209,6 +213,9 @@ namespace ControlMaterialMedico.Frontend.Inventario
                 pnlFormMovimiento, pnlFormLote, pnlFormMaterial
             });
 
+            // =========================================================================
+            // 3. PANEL CENTRAL: TABLA DE LOTES (FEFO) O CATÁLOGO GENERAL
+            // =========================================================================
             cardTabla = new Guna2Panel
             {
                 Dock = DockStyle.Fill,
@@ -236,11 +243,11 @@ namespace ControlMaterialMedico.Frontend.Inventario
             EstiloUI.EstilizarTabla(dgvDatos);
             dgvDatos.SelectionChanged += DgvDatos_SelectionChanged;
             dgvDatos.CellFormatting += DgvDatos_CellFormatting;
-            dgvDatos.CellClick += DgvDatos_CellClick;
 
             cardTabla.Controls.Add(dgvDatos);
             cardTabla.Controls.Add(lblTituloTabla);
 
+            // Espaciadores visuales entre tarjetas
             var espaciadorTop = new Panel { Dock = DockStyle.Top, Height = 14, BackColor = EstiloUI.FondoApp };
             var espaciadorRight = new Panel { Dock = DockStyle.Right, Width = 14, BackColor = EstiloUI.FondoApp };
 
@@ -259,8 +266,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
             {
                 Text = texto,
                 Location = new Point(x, 12),
-                AutoSize = false,
-                Size = new Size(106, 45),
+                Size = new Size(106, 34),
                 BorderRadius = 8,
                 Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
                 FillColor = activo ? EstiloUI.PrimarioTeal : EstiloUI.FondoApp,
@@ -273,7 +279,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
         {
             pnlFormMovimiento = new Panel
             {
-                Location = new Point(14, 70),
+                Location = new Point(14, 64),
                 Size = new Size(336, 440),
                 BackColor = EstiloUI.BlancoTarjeta
             };
@@ -292,7 +298,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
                 Text = "Lote seleccionado: Ninguno (escanea un código primero)",
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 ForeColor = EstiloUI.TextoSecundario,
-                Size = new Size(330, 42),
+                Size = new Size(330, 38),
                 Location = new Point(2, 32)
             };
 
@@ -355,7 +361,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
         {
             pnlFormLote = new Panel
             {
-                Location = new Point(14, 70),
+                Location = new Point(14, 64),
                 Size = new Size(336, 440),
                 BackColor = EstiloUI.BlancoTarjeta,
                 Visible = false
@@ -439,16 +445,15 @@ namespace ControlMaterialMedico.Frontend.Inventario
         {
             pnlFormMaterial = new Panel
             {
-                Location = new Point(14, 70),
-                Size = new Size(336, 470),
+                Location = new Point(14, 64),
+                Size = new Size(336, 460),
                 BackColor = EstiloUI.BlancoTarjeta,
-                AutoScroll = true,
                 Visible = false
             };
 
             var lblTitulo = new Label
             {
-                Text = "Gestión de Material en Catálogo",
+                Text = "Alta de Nuevo Material en Catálogo",
                 Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
                 ForeColor = EstiloUI.PrimarioTeal,
                 AutoSize = true,
@@ -521,7 +526,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
             btnGuardarMaterial = new Guna2Button
             {
                 Text = "Guardar Material en Catálogo",
-                Location = new Point(2, 342),
+                Location = new Point(2, 344),
                 Size = new Size(330, 40),
                 BorderRadius = 8,
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
@@ -531,55 +536,11 @@ namespace ControlMaterialMedico.Frontend.Inventario
             };
             btnGuardarMaterial.Click += BtnGuardarMaterial_Click;
 
-            btnActualizarMaterial = new Guna2Button
-            {
-                Text = "Guardar Cambios",
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                FillColor = EstiloUI.AzulAcento,
-                ForeColor = Color.White,
-                Size = new Size(330, 36),
-                Location = new Point(2, 342),
-                BorderRadius = 8,
-                Visible = false,
-                Cursor = Cursors.Hand
-            };
-            btnActualizarMaterial.Click += BtnActualizarMaterial_Click;
-
-            btnEliminarMaterial = new Guna2Button
-            {
-                Text = "Eliminar Material",
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                FillColor = EstiloUI.PeligroRojo,
-                ForeColor = Color.White,
-                Size = new Size(330, 36),
-                Location = new Point(2, 384),
-                BorderRadius = 8,
-                Visible = false,
-                Cursor = Cursors.Hand
-            };
-            btnEliminarMaterial.HoverState.FillColor = Color.FromArgb(185, 28, 28);
-            btnEliminarMaterial.Click += BtnEliminarMaterial_Click;
-
-            btnCancelarEdicionMat = new Guna2Button
-            {
-                Text = "Cancelar Edición",
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
-                FillColor = Color.FromArgb(241, 245, 249),
-                ForeColor = EstiloUI.TextoSecundario,
-                Size = new Size(330, 32),
-                Location = new Point(2, 426),
-                BorderRadius = 8,
-                Visible = false,
-                Cursor = Cursors.Hand
-            };
-            btnCancelarEdicionMat.Click += (s, e) => RestablecerFormularioMaterial();
-
             pnlFormMaterial.Controls.AddRange(new Control[]
             {
                 lblTitulo, lblCod, txtNuevoCodigo, lblNom, txtNuevoNombre,
                 lblCat, cmbCategoria, lblUni, cmbUnidadMedida, numStockMinimo,
-                lblDesc, txtNuevaDescripcion,
-                btnGuardarMaterial, btnActualizarMaterial, btnEliminarMaterial, btnCancelarEdicionMat
+                lblDesc, txtNuevaDescripcion, btnGuardarMaterial
             });
         }
 
@@ -680,7 +641,6 @@ namespace ControlMaterialMedico.Frontend.Inventario
                     lblMaterialDetalle.Text = "Verifica la etiqueta o da de alta el material en la pestaña '+ Material'.";
                     lblStockBadge.Text = "SIN REGISTRO";
                     lblStockBadge.ForeColor = EstiloUI.PeligroRojo;
-                    RestablecerFormularioMaterial();
                     txtNuevoCodigo.Text = codigo;
                     txtCodigoBarras.SelectAll();
                     txtCodigoBarras.Focus();
@@ -697,8 +657,10 @@ namespace ControlMaterialMedico.Frontend.Inventario
                     ? EstiloUI.PeligroRojo
                     : EstiloUI.PrimarioTeal;
 
+                // Seleccionar automáticamente este material en el combo de nuevos lotes
                 cmbMaterialLote.SelectedValue = material.IdMaterial;
 
+                // Mostrar los lotes ordenados por FEFO en la tabla
                 lblTituloTabla.Text = $"Lotes registrados para: {material.Nombre} (Ordenados por caducidad FEFO)";
                 dgvDatos.DataSource = null;
                 dgvDatos.DataSource = lotes.Select(l => new
@@ -731,9 +693,9 @@ namespace ControlMaterialMedico.Frontend.Inventario
             lblLoteSeleccionado.Text = "Lote seleccionado: Ninguno (escanea un código primero)";
             lblTituloTabla.Text = "Catálogo General de Material Médico";
 
-            _catalogoActual = _inventarioRepo.ObtenerCatalogoMateriales();
+            var catalogo = _inventarioRepo.ObtenerCatalogoMateriales();
             dgvDatos.DataSource = null;
-            dgvDatos.DataSource = _catalogoActual.Select(m => new
+            dgvDatos.DataSource = catalogo.Select(m => new
             {
                 Codigo = m.CodigoBarras,
                 Material = m.Nombre,
@@ -745,40 +707,6 @@ namespace ControlMaterialMedico.Frontend.Inventario
             }).ToList();
 
             txtCodigoBarras.Focus();
-        }
-
-        private void DgvDatos_CellClick(object? sender, DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex < 0 || SesionActual.EsSoloConsulta()) return;
-
-            if (_materialActual == null && dgvDatos.Columns.Contains("Codigo"))
-            {
-                string codigo = dgvDatos.Rows[e.RowIndex].Cells["Codigo"].Value?.ToString() ?? string.Empty;
-                var mat = _catalogoActual.FirstOrDefault(m => m.CodigoBarras == codigo);
-
-                if (mat != null)
-                {
-                    _idMaterialEdicion = mat.IdMaterial;
-
-                    MostrarSubFormulario(3);
-                    txtNuevoCodigo.Text = mat.CodigoBarras;
-                    txtNuevoNombre.Text = mat.Nombre;
-                    cmbCategoria.SelectedValue = mat.IdCategoria;
-
-                    if (cmbUnidadMedida.Items.Contains(mat.UnidadMedida))
-                        cmbUnidadMedida.SelectedItem = mat.UnidadMedida;
-                    else
-                        cmbUnidadMedida.SelectedIndex = 0;
-
-                    numStockMinimo.Value = Math.Max(numStockMinimo.Minimum, Math.Min(numStockMinimo.Maximum, mat.StockMinimo));
-                    txtNuevaDescripcion.Text = mat.Descripcion ?? string.Empty;
-
-                    btnGuardarMaterial.Visible = false;
-                    btnActualizarMaterial.Visible = true;
-                    btnEliminarMaterial.Visible = true;
-                    btnCancelarEdicionMat.Visible = true;
-                }
-            }
         }
 
         private void DgvDatos_SelectionChanged(object? sender, EventArgs e)
@@ -842,6 +770,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
 
             try
             {
+                // Ejecuta sp_registrar_movimiento con transacción explícita y parámetros OUT
                 var (exito, mensaje) = _inventarioRepo.RegistrarMovimiento(idLote, idUsuario, tipo, cantidad, txtMotivoMov.Text);
 
                 MessageBox.Show(mensaje, exito ? "Transacción Confirmada (COMMIT)" : "Operación Bloqueada (ROLLBACK)",
@@ -852,7 +781,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
                     txtMotivoMov.Clear();
                     numCantidadMov.Value = 1;
                     txtCodigoBarras.Text = _materialActual.CodigoBarras;
-                    BuscarMaterialPorCodigo();
+                    BuscarMaterialPorCodigo(); // Refresca existencias y lotes en pantalla
                 }
             }
             catch (Exception ex)
@@ -925,6 +854,7 @@ namespace ControlMaterialMedico.Frontend.Inventario
                 StockMinimo = (int)numStockMinimo.Value
             };
 
+            // Si txtNuevoCodigo va vacío, el trigger trg_validar_material_insert lo bloqueará y devolverá el error
             var (exito, mensaje) = _catalogoRepo.RegistrarNuevoMaterial(nuevoMaterial);
 
             MessageBox.Show(mensaje, exito ? "Catálogo Actualizado" : "Validación de Base de Datos",
@@ -938,100 +868,6 @@ namespace ControlMaterialMedico.Frontend.Inventario
                 CargarCombosCatalogo();
                 MostrarCatalogoGeneral();
             }
-        }
-
-        private void BtnActualizarMaterial_Click(object? sender, EventArgs e)
-        {
-            if (_idMaterialEdicion == 0) return;
-
-            if (string.IsNullOrWhiteSpace(txtNuevoCodigo.Text) || string.IsNullOrWhiteSpace(txtNuevoNombre.Text))
-            {
-                MessageBox.Show("El código de barras y el nombre son obligatorios.", "Campos requeridos",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            try
-            {
-                var materialEditado = new Material
-                {
-                    IdMaterial = _idMaterialEdicion,
-                    CodigoBarras = txtNuevoCodigo.Text.Trim(),
-                    Nombre = txtNuevoNombre.Text.Trim(),
-                    Descripcion = txtNuevaDescripcion.Text.Trim(),
-                    IdCategoria = Convert.ToInt32(cmbCategoria.SelectedValue),
-                    UnidadMedida = cmbUnidadMedida.SelectedItem?.ToString() ?? "Pieza",
-                    StockMinimo = (int)numStockMinimo.Value
-                };
-
-                _inventarioRepo.ActualizarMaterial(materialEditado);
-                MessageBox.Show("Material actualizado correctamente.", "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                RestablecerFormularioMaterial();
-                CargarCombosCatalogo();
-                MostrarCatalogoGeneral();
-            }
-            catch (MySqlException ex) when (ex.Number == 1062)
-            {
-                MessageBox.Show("Ese código de barras ya pertenece a otro material.", "Código duplicado",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error al actualizar el material:\n" + ex.Message, "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void BtnEliminarMaterial_Click(object? sender, EventArgs e)
-        {
-            if (_idMaterialEdicion == 0) return;
-
-            var confirmar = MessageBox.Show(
-                $"¿Seguro que deseas eliminar '{txtNuevoNombre.Text}' del catálogo?",
-                "Confirmar eliminación",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
-
-            if (confirmar != DialogResult.Yes) return;
-
-            try
-            {
-                _inventarioRepo.EliminarMaterial(_idMaterialEdicion);
-                MessageBox.Show("Material eliminado correctamente.", "Eliminado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                RestablecerFormularioMaterial();
-                CargarCombosCatalogo();
-                MostrarCatalogoGeneral();
-            }
-            catch (MySqlException ex) when (ex.Number == 1451)
-            {
-                MessageBox.Show(
-                    "No se puede eliminar este material porque ya tiene lotes o movimientos registrados en el inventario.",
-                    "Material con historial",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error al eliminar el material:\n" + ex.Message, "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void RestablecerFormularioMaterial()
-        {
-            _idMaterialEdicion = 0;
-            txtNuevoCodigo.Clear();
-            txtNuevoNombre.Clear();
-            txtNuevaDescripcion.Clear();
-            if (cmbUnidadMedida.Items.Count > 0) cmbUnidadMedida.SelectedIndex = 0;
-            numStockMinimo.Value = 10;
-
-            btnGuardarMaterial.Visible = true;
-            btnActualizarMaterial.Visible = false;
-            btnEliminarMaterial.Visible = false;
-            btnCancelarEdicionMat.Visible = false;
         }
     }
 }

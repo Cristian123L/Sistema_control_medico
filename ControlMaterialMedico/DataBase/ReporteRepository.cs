@@ -6,6 +6,11 @@ namespace ControlMaterialMedico.DataBase
 {
     public class ReporteRepository
     {
+        /// <summary>
+        /// Reporte Avanzado 1 (Punto I): Materiales con mayor salida / consumo.
+        /// Demuestra: JOIN de 5 tablas (movimientos, lotes, materiales, categorias, usuarios),
+        /// GROUP BY, HAVING, funciones de agregación (SUM, COUNT) y subconsulta para porcentaje.
+        /// </summary>
         public DataTable ObtenerMaterialesMayorConsumo()
         {
             const string sql = @"
@@ -37,6 +42,10 @@ namespace ControlMaterialMedico.DataBase
             return EjecutarConsulta(sql);
         }
 
+        /// <summary>
+        /// Reporte Avanzado 2A (Punto I): Materiales próximos a agotarse o sin stock vigente.
+        /// Demuestra: JOIN de 3 tablas, GROUP BY, HAVING, COUNT y función fn_stock_disponible_material.
+        /// </summary>
         public DataTable ObtenerMaterialesProximosAgotarse()
         {
             const string sql = @"
@@ -64,6 +73,10 @@ namespace ControlMaterialMedico.DataBase
             return EjecutarConsulta(sql);
         }
 
+        /// <summary>
+        /// Reporte Avanzado 2B (Punto I): Lotes caducados o próximos a caducar (<= 30 días).
+        /// Demuestra: JOIN de 3 tablas y función almacenada fn_dias_para_caducar.
+        /// </summary>
         public DataTable ObtenerLotesProximosCaducar()
         {
             const string sql = @"
@@ -89,6 +102,9 @@ namespace ControlMaterialMedico.DataBase
             return EjecutarConsulta(sql);
         }
 
+        /// <summary>
+        /// Obtiene indicadores rápidos (KPIs) para las tarjetas superiores de FrmReportes.
+        /// </summary>
         public (int totalSalidasUnidades, int materialesCriticos, int lotesEnRiesgo) ObtenerResumenKpis()
         {
             using var conn = ConexionDB.ObtenerConexion();
