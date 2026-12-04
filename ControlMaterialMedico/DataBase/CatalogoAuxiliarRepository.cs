@@ -60,9 +60,9 @@ namespace ControlMaterialMedico.DataBase
             }
             catch (MySqlException ex)
             {
-                if (ex.Number == 1644) // SIGNAL SQLSTATE '45000' desde trg_validar_material_insert
+                if (ex.Number == 1644) 
                     return (false, ex.Message);
-                if (ex.Number == 1062) // Duplicate entry en codigo_barras UNIQUE
+                if (ex.Number == 1062) 
                     return (false, "Ya existe un material registrado con ese código de barras.");
 
                 return (false, $"Error de base de datos: {ex.Message}");

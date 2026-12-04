@@ -36,12 +36,11 @@ namespace ControlMaterialMedico.Frontend.Main
         private void CrearInterfazProgramaticamente()
         {
             this.Text = "MEDI-STOCK | Sistema de Control de Material Médico";
-            this.Size = new Size(1280, 740);
+            this.Size = new Size(1360, 840);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.MinimumSize = new Size(1100, 660);
             this.BackColor = EstiloUI.FondoApp;
 
-            // Barra lateral izquierda ensanchada para evitar recortes de texto
             pnlSidebar = new Guna2Panel
             {
                 Dock = DockStyle.Left,
@@ -111,7 +110,6 @@ namespace ControlMaterialMedico.Frontend.Main
                 AbrirFormularioEnPanel(new FrmAuditoria(), "Bitácora de Auditoría de Base de Datos");
             };
 
-            // Contenedor inferior anclado con Dock.Bottom
             var pnlSidebarFooter = new Panel
             {
                 Dock = DockStyle.Bottom,
@@ -149,7 +147,6 @@ namespace ControlMaterialMedico.Frontend.Main
                 pnlSidebarFooter
             });
 
-            // Barra superior
             pnlHeader = new Guna2Panel
             {
                 Dock = DockStyle.Top,
@@ -190,7 +187,6 @@ namespace ControlMaterialMedico.Frontend.Main
             pnlHeader.Controls.Add(lblUsuarioInfo);
             pnlHeader.Controls.Add(lineaHeader);
 
-            // Contenedor dinámico central
             pnlContenedor = new Panel
             {
                 Dock = DockStyle.Fill,

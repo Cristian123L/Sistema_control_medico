@@ -6,13 +6,13 @@ namespace ControlMaterialMedico.Entities
     {
         public int IdLote { get; set; }
         public int IdMaterial { get; set; }
-        public string NombreMaterial { get; set; } = string.Empty; // Apoyo en grids
+        public string NombreMaterial { get; set; } = string.Empty; 
         public string CodigoBarras { get; set; } = string.Empty;
         public string NumeroLote { get; set; } = string.Empty;
         public DateTime FechaCaducidad { get; set; }
         public int CantidadActual { get; set; }
         public DateTime FechaRegistro { get; set; }
-        public int DiasParaCaducar { get; set; } // Resultado de fn_dias_para_caducar
+        public int DiasParaCaducar { get; set; } 
 
         public string EstadoCaducidad
         {

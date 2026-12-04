@@ -29,10 +29,10 @@ namespace ControlMaterialMedico.Frontend.Auth
         private void CrearInterfazProgramaticamente()
         {
             this.Text = "MEDI-STOCK | Inicio de Sesión";
-            this.Size = new Size(440, 540);
+            this.Size = new Size(440, 450);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.None;
-            this.BackColor = EstiloUI.BordeSuave; // Sirve como borde exterior de 1px
+            this.BackColor = EstiloUI.BordeSuave; 
 
             pnlContenedor = new Guna2Panel
             {
@@ -41,7 +41,6 @@ namespace ControlMaterialMedico.Frontend.Auth
                 FillColor = EstiloUI.BlancoTarjeta
             };
 
-            // Barra superior arrastrable con identidad médica
             pnlBarraSuperior = new Guna2Panel
             {
                 Dock = DockStyle.Top,
@@ -84,19 +83,8 @@ namespace ControlMaterialMedico.Frontend.Auth
                 Location = new Point(33, 48)
             };
 
-            var lblSubtitulo = new Label
-            {
-                Text = "Arrastra esta barra para mover la ventana",
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
-                ForeColor = Color.FromArgb(148, 163, 184),
-                BackColor = EstiloUI.SidebarOscuro,
-                AutoSize = true,
-                Location = new Point(35, 84)
-            };
+            pnlBarraSuperior.Controls.AddRange(new Control[] { btnCerrar, lblBadge, lblTitulo });
 
-            pnlBarraSuperior.Controls.AddRange(new Control[] { btnCerrar, lblBadge, lblTitulo, lblSubtitulo });
-
-            // Campo Usuario
             var lblUser = new Label
             {
                 Text = "Nombre de usuario",
@@ -120,7 +108,6 @@ namespace ControlMaterialMedico.Frontend.Auth
             };
             txtUsuario.FocusedState.BorderColor = EstiloUI.PrimarioTeal;
 
-            // Campo Contraseña
             var lblPass = new Label
             {
                 Text = "Contraseña",
@@ -175,15 +162,15 @@ namespace ControlMaterialMedico.Frontend.Auth
                 btnVerPassword.Text = _mostrarPassword ? "Ocultar" : "Ver";
             };
 
-            // Mensaje de error amigable
             lblEstado = new Label
             {
                 Text = string.Empty,
                 Font = new Font("Segoe UI", 9f, FontStyle.Bold),
                 ForeColor = EstiloUI.PeligroRojo,
                 BackColor = EstiloUI.BlancoTarjeta,
+                AutoSize = false,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Size = new Size(358, 38),
+                Size = new Size(358, 45),
                 Location = new Point(40, 320)
             };
 
@@ -201,27 +188,15 @@ namespace ControlMaterialMedico.Frontend.Auth
             btnIngresar.HoverState.FillColor = EstiloUI.PrimarioHover;
             btnIngresar.Click += (s, e) => IntentarLogin();
 
-            var lblPie = new Label
-            {
-                Text = "Acceso protegido mediante cifrado SHA-256 y control de roles",
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Regular),
-                ForeColor = EstiloUI.TextoSecundario,
-                BackColor = EstiloUI.BlancoTarjeta,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Size = new Size(358, 25),
-                Location = new Point(40, 440)
-            };
-
             pnlContenedor.Controls.AddRange(new Control[]
             {
                 pnlBarraSuperior, lblUser, txtUsuario, lblPass, txtPassword,
-                btnVerPassword, lblEstado, btnIngresar, lblPie
+                btnVerPassword, lblEstado, btnIngresar
             });
 
             this.Controls.Add(pnlContenedor);
 
-            // Habilitar arrastre desde la barra superior, etiquetas y el fondo de la tarjeta
-            EstiloUI.HabilitarArrastre(this, pnlBarraSuperior, lblBadge, lblTitulo, lblSubtitulo, pnlContenedor);
+            EstiloUI.HabilitarArrastre(this, pnlBarraSuperior, lblBadge, lblTitulo, pnlContenedor);
         }
 
         private void IntentarLogin()

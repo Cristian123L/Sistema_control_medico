@@ -26,7 +26,6 @@ namespace ControlMaterialMedico.Frontend.Admin
         {
             this.BackColor = EstiloUI.FondoApp;
 
-            // Barra superior de filtros
             var pnlFiltros = new Guna2Panel
             {
                 Dock = DockStyle.Top,
@@ -53,7 +52,7 @@ namespace ControlMaterialMedico.Frontend.Admin
                 FillColor = Color.FromArgb(248, 250, 252),
                 BorderColor = EstiloUI.BordeSuave,
                 Size = new Size(160, 38),
-                Location = new Point(125, 15),
+                Location = new Point(150, 15),
                 BorderRadius = 8,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
@@ -68,7 +67,7 @@ namespace ControlMaterialMedico.Frontend.Admin
                 ForeColor = EstiloUI.TextoPrincipal,
                 BackColor = EstiloUI.BlancoTarjeta,
                 AutoSize = true,
-                Location = new Point(310, 23)
+                Location = new Point(330, 23)
             };
 
             cmbOperacion = new Guna2ComboBox
@@ -77,7 +76,7 @@ namespace ControlMaterialMedico.Frontend.Admin
                 FillColor = Color.FromArgb(248, 250, 252),
                 BorderColor = EstiloUI.BordeSuave,
                 Size = new Size(145, 38),
-                Location = new Point(392, 15),
+                Location = new Point(430, 15),
                 BorderRadius = 8,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
@@ -91,8 +90,9 @@ namespace ControlMaterialMedico.Frontend.Admin
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 FillColor = EstiloUI.PrimarioTeal,
                 ForeColor = Color.White,
-                Size = new Size(165, 38),
-                Location = new Point(560, 15),
+                AutoSize = false,
+                Size = new Size(200, 38),
+                Location = new Point(600, 15),
                 BorderRadius = 8,
                 Cursor = Cursors.Hand
             };
@@ -116,7 +116,6 @@ namespace ControlMaterialMedico.Frontend.Admin
                 lblTabla, cmbTabla, lblOperacion, cmbOperacion, btnActualizar, lblContador
             });
 
-            // Contenedor de la tabla
             var pnlGrid = new Guna2Panel
             {
                 Dock = DockStyle.Fill,

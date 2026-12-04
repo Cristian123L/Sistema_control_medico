@@ -41,7 +41,6 @@ namespace ControlMaterialMedico.Frontend.Admin
             this.BackColor = EstiloUI.FondoApp;
             this.Padding = new Padding(4);
 
-            // 1. Panel izquierdo fijo: Formulario de captura
             var pnlForm = new Guna2Panel
             {
                 Dock = DockStyle.Left,
@@ -172,7 +171,6 @@ namespace ControlMaterialMedico.Frontend.Admin
                 btnGuardar, btnActualizar, btnEliminar, btnLimpiar
             });
 
-            // 2. Separador entre tarjetas
             var separador = new Panel
             {
                 Dock = DockStyle.Left,
@@ -180,7 +178,6 @@ namespace ControlMaterialMedico.Frontend.Admin
                 BackColor = Color.Transparent
             };
 
-            // 3. Panel derecho adaptable: ocupa exactamente el ancho visible restante
             var pnlTabla = new Guna2Panel
             {
                 Dock = DockStyle.Fill,
@@ -238,12 +235,10 @@ namespace ControlMaterialMedico.Frontend.Admin
             dgvUsuarios.ScrollBars = ScrollBars.Both;
             dgvUsuarios.CellClick += DgvUsuarios_CellClick;
 
-            // Orden de agregado para Dock interno: Fill primero, Top después
             pnlTabla.Controls.Add(dgvUsuarios);
             pnlTabla.Controls.Add(pnlEspacioTabla);
             pnlTabla.Controls.Add(pnlTopTabla);
 
-            // Orden de agregado para Dock principal: Fill primero, Left después
             this.Controls.Add(pnlTabla);
             this.Controls.Add(separador);
             this.Controls.Add(pnlForm);
