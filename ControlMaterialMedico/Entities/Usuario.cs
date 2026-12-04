@@ -8,7 +8,7 @@ namespace ControlMaterialMedico.Entities
         public string NombreCompleto { get; set; } = string.Empty;
         public string Username { get; set; } = string.Empty;
         public string PasswordHash { get; set; } = string.Empty;
-        public string Rol { get; set; } = "CONSULTA"; // ADMIN, OPERADOR, CONSULTA
+        public string Rol { get; set; } = "CONSULTA";
         public bool Estado { get; set; } = true;
         public DateTime FechaCreacion { get; set; }
     }

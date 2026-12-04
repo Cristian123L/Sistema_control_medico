@@ -8,10 +8,6 @@ namespace ControlMaterialMedico.DataBase
 {
     public class InventarioRepository
     {
-        /// <summary>
-        /// Llama a sp_buscar_material_por_codigo (ideal para el evento KeyDown del lector de barras).
-        /// Devuelve los datos del material y la lista de sus lotes ordenados por caducidad (FEFO).
-        /// </summary>
         public (Material? material, List<Lote> lotes) BuscarPorCodigoBarras(string codigoBarras)
         {
             Material? material = null;
@@ -29,7 +25,6 @@ namespace ControlMaterialMedico.DataBase
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
-                // Llenamos los datos maestros del material una sola vez
                 if (material == null)
                 {
                     material = new Material
@@ -45,7 +40,6 @@ namespace ControlMaterialMedico.DataBase
                     };
                 }
 
-                // Como el SP usa LEFT JOIN, verificamos si el material ya tiene lotes registrados
                 if (reader["id_lote"] != DBNull.Value)
                 {
                     lotes.Add(new Lote
@@ -65,9 +59,6 @@ namespace ControlMaterialMedico.DataBase
             return (material, lotes);
         }
 
-        /// <summary>
-        /// Ejecuta sp_registrar_movimiento con transacción explícita y captura los parámetros OUT.
-        /// </summary>
         public (bool exito, string mensaje) RegistrarMovimiento(int idLote, int idUsuario, string tipo, int cantidad, string motivo)
         {
             using var conn = ConexionDB.ObtenerConexion();
@@ -80,7 +71,7 @@ namespace ControlMaterialMedico.DataBase
 
             cmd.Parameters.AddWithValue("p_id_lote", idLote);
             cmd.Parameters.AddWithValue("p_id_usuario", idUsuario);
-            cmd.Parameters.AddWithValue("p_tipo", tipo.ToUpper()); // 'ENTRADA' o 'SALIDA'
+            cmd.Parameters.AddWithValue("p_tipo", tipo.ToUpper()); 
             cmd.Parameters.AddWithValue("p_cantidad", cantidad);
             cmd.Parameters.AddWithValue("p_motivo", motivo.Trim());
 
@@ -104,9 +95,6 @@ namespace ControlMaterialMedico.DataBase
             return (exito, mensaje);
         }
 
-        /// <summary>
-        /// Ejecuta sp_registrar_lote_entrada para dar de alta un lote nuevo o sumar stock a uno existente.
-        /// </summary>
         public (bool exito, string mensaje) RegistrarLoteEntrada(int idMaterial, string numeroLote, DateTime fechaCaducidad, int cantidad, int idUsuario)
         {
             using var conn = ConexionDB.ObtenerConexion();
@@ -143,9 +131,6 @@ namespace ControlMaterialMedico.DataBase
             return (exito, mensaje);
         }
 
-        /// <summary>
-        /// Lista el catálogo completo con su stock vigente calculado por fn_stock_disponible_material.
-        /// </summary>
         public List<Material> ObtenerCatalogoMateriales()
         {
             var lista = new List<Material>();
@@ -182,6 +167,41 @@ namespace ControlMaterialMedico.DataBase
             }
 
             return lista;
+        }
+        public void ActualizarMaterial(Material material)
+        {
+            using var conn = ConexionDB.ObtenerConexion();
+            conn.Open();
+
+            string query = @"UPDATE materiales 
+                     SET codigo_barras = @codigo,
+                         nombre = @nombre,
+                         id_categoria = @idCategoria,
+                         unidad_medida = @unidad,
+                         stock_minimo = @stockMinimo
+                     WHERE id_material = @idMaterial;";
+
+            using var cmd = new MySqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@idMaterial", material.IdMaterial);
+            cmd.Parameters.AddWithValue("@codigo", material.CodigoBarras.Trim());
+            cmd.Parameters.AddWithValue("@nombre", material.Nombre.Trim());
+            cmd.Parameters.AddWithValue("@idCategoria", material.IdCategoria);
+            cmd.Parameters.AddWithValue("@unidad", material.UnidadMedida.Trim());
+            cmd.Parameters.AddWithValue("@stockMinimo", material.StockMinimo);
+
+            cmd.ExecuteNonQuery();
+        }
+
+        public void EliminarMaterial(int idMaterial)
+        {
+            using var conn = ConexionDB.ObtenerConexion();
+            conn.Open();
+
+            string query = "DELETE FROM materiales WHERE id_material = @idMaterial;";
+            using var cmd = new MySqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@idMaterial", idMaterial);
+
+            cmd.ExecuteNonQuery();
         }
     }
 }

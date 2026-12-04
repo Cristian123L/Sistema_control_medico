@@ -1,4 +1,6 @@
 using ControlMaterialMedico.Frontend.Auth;
+using ControlMaterialMedico.Frontend.Main;
+
 
 namespace ControlMaterialMedico
 {
@@ -9,6 +11,7 @@ namespace ControlMaterialMedico
         {            
             ApplicationConfiguration.Initialize();
             Application.Run(new FrmLogin());
+            //Application.Run(new FrmMenuPrincipal());
         }
     }
 }

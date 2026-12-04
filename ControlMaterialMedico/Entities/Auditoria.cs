@@ -6,7 +6,7 @@ namespace ControlMaterialMedico.Entities
     {
         public int IdAuditoria { get; set; }
         public string TablaAfectada { get; set; } = string.Empty;
-        public string Operacion { get; set; } = string.Empty; // INSERT, UPDATE, DELETE
+        public string Operacion { get; set; } = string.Empty; 
         public DateTime FechaHora { get; set; }
         public string UsuarioBd { get; set; } = string.Empty;
         public string? DatosAnteriores { get; set; }
