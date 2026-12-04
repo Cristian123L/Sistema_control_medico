@@ -6,9 +6,9 @@ namespace ControlMaterialMedico.DataBase
     public static class ConexionDB
     {
         // Conexion Cristian
-        // private static readonly string CadenaConexion = "Server=localhost;Port=3306;Database=control_material_medico;User ID=root;Pwd=root123;CharSet=utf8mb4;";
-
-        private static readonly string CadenaConexion = "Server=localhost;Port=3306;Database=control_material_medico;User ID=root;Pwd=Santy.006;CharSet=utf8mb4;";
+        private static readonly string CadenaConexion = "Server=localhost;Port=3306;Database=control_material_medico;User ID=root;Pwd=root123;CharSet=utf8mb4;";
+        // Conexion Santy
+        ///private static readonly string CadenaConexion = "Server=localhost;Port=3306;Database=control_material_medico;User ID=root;Pwd=Santy.006;CharSet=utf8mb4;";
 
         /// <summary>
         /// Devuelve una nueva instancia de conexión lista para abrirse dentro de un bloque 'using'.

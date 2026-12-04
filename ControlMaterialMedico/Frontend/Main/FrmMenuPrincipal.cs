@@ -5,6 +5,8 @@ using System.Windows.Forms;
 using Guna.UI2.WinForms;
 using ControlMaterialMedico.Backend;
 using ControlMaterialMedico.Frontend.Admin;
+using ControlMaterialMedico.Frontend.Inventario;
+using ControlMaterialMedico.Frontend.Reportes;
 
 namespace ControlMaterialMedico.Frontend.Main
 {
@@ -34,16 +36,16 @@ namespace ControlMaterialMedico.Frontend.Main
         private void CrearInterfazProgramaticamente()
         {
             this.Text = "MEDI-STOCK | Sistema de Control de Material Médico";
-            this.Size = new Size(1240, 740);
+            this.Size = new Size(1280, 740);
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.MinimumSize = new Size(1060, 660);
+            this.MinimumSize = new Size(1100, 660);
             this.BackColor = EstiloUI.FondoApp;
 
-            // Barra lateral izquierda
+            // Barra lateral izquierda ensanchada para evitar recortes de texto
             pnlSidebar = new Guna2Panel
             {
                 Dock = DockStyle.Left,
-                Width = 250,
+                Width = 285,
                 FillColor = EstiloUI.SidebarOscuro
             };
 
@@ -70,7 +72,7 @@ namespace ControlMaterialMedico.Frontend.Main
             var lineaSidebar = new Panel
             {
                 Location = new Point(20, 88),
-                Size = new Size(210, 1),
+                Size = new Size(245, 1),
                 BackColor = Color.FromArgb(51, 65, 85)
             };
 
@@ -85,16 +87,14 @@ namespace ControlMaterialMedico.Frontend.Main
             btnInventario.Click += (s, e) =>
             {
                 MarcarBotonActivo(btnInventario);
-                MostrarModuloPendiente("Inventario y Lector de Código de Barras",
-                    "Este módulo está asignado a tu compañero (Frontend/Inventario).\nCuando lo suba a GitHub, solo reemplaza este evento por:\nAbrirFormularioEnPanel(new FrmInventario(), \"Inventario y Escáner\");");
+                AbrirFormularioEnPanel(new FrmInventario(), "Inventario y Escáner");
             };
 
             btnReportes = CrearBotonMenu("Reportes y Alertas", 212);
             btnReportes.Click += (s, e) =>
             {
                 MarcarBotonActivo(btnReportes);
-                MostrarModuloPendiente("Reportes Avanzados y Caducidades",
-                    "Este módulo está asignado a tu compañero (Frontend/Reportes).\nCuando lo suba a GitHub, solo reemplaza este evento por:\nAbrirFormularioEnPanel(new FrmReportes(), \"Reportes y Alertas\");");
+                AbrirFormularioEnPanel(new FrmReportes(), "Reportes y Alertas");
             };
 
             btnUsuarios = CrearBotonMenu("Gestión de Usuarios", 264);
@@ -111,7 +111,7 @@ namespace ControlMaterialMedico.Frontend.Main
                 AbrirFormularioEnPanel(new FrmAuditoria(), "Bitácora de Auditoría de Base de Datos");
             };
 
-            // Contenedor inferior anclado con Dock.Bottom (siempre visible sin importar el escalado)
+            // Contenedor inferior anclado con Dock.Bottom
             var pnlSidebarFooter = new Panel
             {
                 Dock = DockStyle.Bottom,
@@ -208,12 +208,12 @@ namespace ControlMaterialMedico.Frontend.Main
             var btn = new Guna2Button
             {
                 Text = texto,
-                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
                 FillColor = EstiloUI.SidebarBoton,
                 ForeColor = Color.FromArgb(226, 232, 240),
                 TextAlign = HorizontalAlignment.Left,
-                TextOffset = new Point(10, 0),
-                Size = new Size(210, 44),
+                TextOffset = new Point(6, 0),
+                Size = new Size(245, 44),
                 Location = new Point(20, posY),
                 BorderRadius = 8,
                 Cursor = Cursors.Hand
@@ -297,12 +297,12 @@ namespace ControlMaterialMedico.Frontend.Main
                 permisos.Add(("Reportes y Alertas", "Visualiza los reportes de existencias bajas y materiales próximos a vencer."));
             }
 
-            int alturaTarjeta = 175 + (permisos.Count * 58);
+            int alturaTarjeta = 185 + (permisos.Count * 66);
 
             var cardBienvenida = new Guna2Panel
             {
                 Location = new Point(10, 10),
-                Size = new Size(880, alturaTarjeta),
+                Size = new Size(940, alturaTarjeta),
                 FillColor = EstiloUI.BlancoTarjeta,
                 BorderColor = EstiloUI.BordeSuave,
                 BorderThickness = 1,
@@ -321,7 +321,7 @@ namespace ControlMaterialMedico.Frontend.Main
 
             var lblRolDesc = new Label
             {
-                Text = $"Nivel de acceso activo: {u.Rol}  —  Utiliza el menú lateral izquierdo para navegar entre tus módulos autorizados:",
+                Text = $"Nivel de acceso activo: {u.Rol}  —  Utiliza el menú lateral izquierdo para navegar:",
                 Font = new Font("Segoe UI", 10f, FontStyle.Regular),
                 ForeColor = EstiloUI.TextoSecundario,
                 BackColor = EstiloUI.BlancoTarjeta,
@@ -332,7 +332,7 @@ namespace ControlMaterialMedico.Frontend.Main
             var divisor = new Panel
             {
                 Location = new Point(28, 98),
-                Size = new Size(820, 1),
+                Size = new Size(880, 1),
                 BackColor = EstiloUI.BordeSuave
             };
 
@@ -357,56 +357,16 @@ namespace ControlMaterialMedico.Frontend.Main
                     Font = new Font("Segoe UI", 9.5f, FontStyle.Regular),
                     ForeColor = EstiloUI.TextoPrincipal,
                     BackColor = EstiloUI.BlancoTarjeta,
-                    Size = new Size(810, 24),
+                    Size = new Size(880, 34),
                     Location = new Point(46, posY + 23)
                 };
 
                 cardBienvenida.Controls.Add(lblMod);
                 cardBienvenida.Controls.Add(lblDescMod);
-                posY += 58;
+                posY += 66;
             }
 
             pnlContenedor.Controls.Add(cardBienvenida);
-        }
-
-        private void MostrarModuloPendiente(string titulo, string detalle)
-        {
-            lblTituloModulo.Text = titulo;
-            pnlContenedor.Controls.Clear();
-
-            var card = new Guna2Panel
-            {
-                Location = new Point(10, 10),
-                Size = new Size(760, 210),
-                FillColor = EstiloUI.BlancoTarjeta,
-                BorderColor = EstiloUI.BordeSuave,
-                BorderThickness = 1,
-                BorderRadius = 12
-            };
-
-            var lblTit = new Label
-            {
-                Text = titulo,
-                Font = new Font("Segoe UI", 13f, FontStyle.Bold),
-                ForeColor = EstiloUI.PrimarioTeal,
-                BackColor = EstiloUI.BlancoTarjeta,
-                AutoSize = true,
-                Location = new Point(25, 25)
-            };
-
-            var lblInfo = new Label
-            {
-                Text = detalle,
-                Font = new Font("Segoe UI", 10f, FontStyle.Regular),
-                ForeColor = EstiloUI.TextoSecundario,
-                BackColor = EstiloUI.BlancoTarjeta,
-                Size = new Size(700, 115),
-                Location = new Point(25, 65)
-            };
-
-            card.Controls.Add(lblTit);
-            card.Controls.Add(lblInfo);
-            pnlContenedor.Controls.Add(card);
         }
     }
 }

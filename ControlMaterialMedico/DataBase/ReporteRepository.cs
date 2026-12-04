@@ -1,15 +1,50 @@
-using System.Collections.Generic;
+using System;
 using System.Data;
 using MySqlConnector;
-using ControlMaterialMedico.Entities;
 
 namespace ControlMaterialMedico.DataBase
 {
     public class ReporteRepository
     {
         /// <summary>
-        /// Reporte Avanzado 1 (Punto I): Materiales próximos a agotarse.
-        /// Demuestra: JOIN de 3 tablas, GROUP BY, SUM, COALESCE, HAVING y función almacenada.
+        /// Reporte Avanzado 1 (Punto I): Materiales con mayor salida / consumo.
+        /// Demuestra: JOIN de 5 tablas (movimientos, lotes, materiales, categorias, usuarios),
+        /// GROUP BY, HAVING, funciones de agregación (SUM, COUNT) y subconsulta para porcentaje.
+        /// </summary>
+        public DataTable ObtenerMaterialesMayorConsumo()
+        {
+            const string sql = @"
+                SELECT 
+                    m.codigo_barras AS 'Código de Barras',
+                    m.nombre AS 'Material Médico',
+                    c.nombre AS 'Categoría',
+                    m.unidad_medida AS 'Unidad',
+                    COUNT(mov.id_movimiento) AS 'Total Surtidos',
+                    SUM(mov.cantidad) AS 'Unidades Consumidas',
+                    ROUND(
+                        (SUM(mov.cantidad) * 100.0) / 
+                        COALESCE((SELECT SUM(cantidad) FROM movimientos WHERE tipo = 'SALIDA'), 1), 
+                    2) AS '% Consumo Total',
+                    MAX(mov.fecha_movimiento) AS 'Última Salida',
+                    SUBSTRING_INDEX(
+                        GROUP_CONCAT(u.nombre_completo ORDER BY mov.fecha_movimiento DESC SEPARATOR ', '), 
+                    ',', 1) AS 'Último Responsable'
+                FROM movimientos mov
+                INNER JOIN lotes l ON mov.id_lote = l.id_lote
+                INNER JOIN materiales m ON l.id_material = m.id_material
+                INNER JOIN categorias c ON m.id_categoria = c.id_categoria
+                INNER JOIN usuarios u ON mov.id_usuario = u.id_usuario
+                WHERE mov.tipo = 'SALIDA'
+                GROUP BY m.id_material, m.codigo_barras, m.nombre, c.nombre, m.unidad_medida
+                HAVING SUM(mov.cantidad) > 0
+                ORDER BY SUM(mov.cantidad) DESC;";
+
+            return EjecutarConsulta(sql);
+        }
+
+        /// <summary>
+        /// Reporte Avanzado 2A (Punto I): Materiales próximos a agotarse o sin stock vigente.
+        /// Demuestra: JOIN de 3 tablas, GROUP BY, HAVING, COUNT y función fn_stock_disponible_material.
         /// </summary>
         public DataTable ObtenerMaterialesProximosAgotarse()
         {
@@ -20,110 +55,82 @@ namespace ControlMaterialMedico.DataBase
                     c.nombre AS 'Categoría',
                     m.unidad_medida AS 'Unidad',
                     m.stock_minimo AS 'Stock Mínimo',
-                    fn_stock_disponible_material(m.id_material) AS 'Stock Vigente Actual',
+                    fn_stock_disponible_material(m.id_material) AS 'Stock Vigente',
                     (m.stock_minimo - fn_stock_disponible_material(m.id_material)) AS 'Déficit a Reponer',
-                    COUNT(l.id_lote) AS 'Lotes Activos'
+                    COUNT(l.id_lote) AS 'Lotes Vigentes',
+                    CASE 
+                        WHEN fn_stock_disponible_material(m.id_material) = 0 THEN 'AGOTADO'
+                        ELSE 'STOCK CRÍTICO'
+                    END AS 'Prioridad'
                 FROM materiales m
                 INNER JOIN categorias c ON m.id_categoria = c.id_categoria
-                LEFT JOIN lotes l ON m.id_material = l.id_material AND l.fecha_caducidad >= CURDATE()
+                LEFT JOIN lotes l ON m.id_material = l.id_material AND l.fecha_caducidad >= CURDATE() AND l.cantidad_actual > 0
                 WHERE m.activo = 1
                 GROUP BY m.id_material, m.codigo_barras, m.nombre, c.nombre, m.unidad_medida, m.stock_minimo
                 HAVING fn_stock_disponible_material(m.id_material) <= m.stock_minimo
                 ORDER BY (m.stock_minimo - fn_stock_disponible_material(m.id_material)) DESC;";
 
-            return EjecutarDataTable(sql);
+            return EjecutarConsulta(sql);
         }
 
         /// <summary>
-        /// Reporte Avanzado 2 (Punto I): Ranking de materiales con mayor consumo (SALIDAS).
-        /// Demuestra: JOIN de 4 tablas, GROUP BY, SUM, COUNT y subconsulta para porcentaje.
+        /// Reporte Avanzado 2B (Punto I): Lotes caducados o próximos a caducar (<= 30 días).
+        /// Demuestra: JOIN de 3 tablas y función almacenada fn_dias_para_caducar.
         /// </summary>
-        public DataTable ObtenerMaterialesMayorConsumo()
+        public DataTable ObtenerLotesProximosCaducar()
         {
             const string sql = @"
                 SELECT 
-                    m.codigo_barras AS 'Código',
+                    m.codigo_barras AS 'Código de Barras',
                     m.nombre AS 'Material Médico',
                     c.nombre AS 'Categoría',
-                    COUNT(mov.id_movimiento) AS 'Total Surtidos',
-                    SUM(mov.cantidad) AS 'Unidades Consumidas',
-                    ROUND(
-                        (SUM(mov.cantidad) * 100.0) / 
-                        COALESCE((SELECT SUM(cantidad) FROM movimientos WHERE tipo = 'SALIDA'), 1), 
-                    2) AS '% del Consumo Total'
-                FROM movimientos mov
-                INNER JOIN lotes l ON mov.id_lote = l.id_lote
-                INNER JOIN materiales m ON l.id_material = m.id_material
-                INNER JOIN categorias c ON m.id_categoria = c.id_categoria
-                WHERE mov.tipo = 'SALIDA'
-                GROUP BY m.id_material, m.codigo_barras, m.nombre, c.nombre
-                HAVING SUM(mov.cantidad) > 0
-                ORDER BY SUM(mov.cantidad) DESC;";
-
-            return EjecutarDataTable(sql);
-        }
-
-        /// <summary>
-        /// Reporte 3: Control de lotes y caducidades (vigentes, próximos a vencer y caducados).
-        /// </summary>
-        public DataTable ObtenerReporteCaducidades()
-        {
-            const string sql = @"
-                SELECT 
-                    m.codigo_barras AS 'Código',
-                    m.nombre AS 'Material',
-                    l.numero_lote AS 'Lote',
-                    l.fecha_caducidad AS 'Fecha Caducidad',
+                    l.numero_lote AS 'Número de Lote',
+                    DATE_FORMAT(l.fecha_caducidad, '%Y-%m-%d') AS 'Fecha Caducidad',
                     fn_dias_para_caducar(l.fecha_caducidad) AS 'Días Restantes',
-                    l.cantidad_actual AS 'Existencias',
+                    l.cantidad_actual AS 'Existencias en Riesgo',
                     CASE 
                         WHEN fn_dias_para_caducar(l.fecha_caducidad) < 0 THEN 'CADUCADO'
-                        WHEN fn_dias_para_caducar(l.fecha_caducidad) <= 30 THEN 'PRÓXIMO A CADUCAR'
-                        ELSE 'VIGENTE'
-                    END AS 'Estado'
+                        ELSE 'PRÓXIMO A CADUCAR'
+                    END AS 'Estado Caducidad'
                 FROM lotes l
                 INNER JOIN materiales m ON l.id_material = m.id_material
+                INNER JOIN categorias c ON m.id_categoria = c.id_categoria
                 WHERE l.cantidad_actual > 0
+                  AND fn_dias_para_caducar(l.fecha_caducidad) <= 30
                 ORDER BY l.fecha_caducidad ASC;";
 
-            return EjecutarDataTable(sql);
+            return EjecutarConsulta(sql);
         }
 
         /// <summary>
-        /// Consulta la bitácora generada automáticamente por los triggers de auditoría (Punto H).
+        /// Obtiene indicadores rápidos (KPIs) para las tarjetas superiores de FrmReportes.
         /// </summary>
-        public List<Auditoria> ObtenerAuditoriaReciente()
+        public (int totalSalidasUnidades, int materialesCriticos, int lotesEnRiesgo) ObtenerResumenKpis()
         {
-            var lista = new List<Auditoria>();
-            const string sql = @"
-                SELECT id_auditoria, tabla_afectada, operacion, fecha_hora, usuario_bd, datos_anteriores, datos_nuevos
-                FROM auditoria
-                ORDER BY id_auditoria DESC
-                LIMIT 100;";
-
             using var conn = ConexionDB.ObtenerConexion();
             conn.Open();
 
+            const string sql = @"
+                SELECT 
+                    COALESCE((SELECT SUM(cantidad) FROM movimientos WHERE tipo = 'SALIDA'), 0) AS total_salidas,
+                    (SELECT COUNT(*) FROM materiales WHERE activo = 1 AND fn_stock_disponible_material(id_material) <= stock_minimo) AS mat_criticos,
+                    (SELECT COUNT(*) FROM lotes WHERE cantidad_actual > 0 AND fn_dias_para_caducar(fecha_caducidad) <= 30) AS lotes_riesgo;";
+
             using var cmd = new MySqlCommand(sql, conn);
             using var reader = cmd.ExecuteReader();
-            while (reader.Read())
+            if (reader.Read())
             {
-                lista.Add(new Auditoria
-                {
-                    IdAuditoria = reader.GetInt32("id_auditoria"),
-                    TablaAfectada = reader.GetString("tabla_afectada"),
-                    Operacion = reader.GetString("operacion"),
-                    FechaHora = reader.GetDateTime("fecha_hora"),
-                    UsuarioBd = reader.GetString("usuario_bd"),
-                    DatosAnteriores = reader.IsDBNull("datos_anteriores") ? null : reader.GetString("datos_anteriores"),
-                    DatosNuevos = reader.IsDBNull("datos_nuevos") ? null : reader.GetString("datos_nuevos")
-                });
+                return (
+                    Convert.ToInt32(reader["total_salidas"]),
+                    Convert.ToInt32(reader["mat_criticos"]),
+                    Convert.ToInt32(reader["lotes_riesgo"])
+                );
             }
 
-            return lista;
+            return (0, 0, 0);
         }
 
-        private DataTable EjecutarDataTable(string sql)
+        private DataTable EjecutarConsulta(string sql)
         {
             var dt = new DataTable();
             using var conn = ConexionDB.ObtenerConexion();
